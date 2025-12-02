@@ -1,0 +1,840 @@
+Number,Title,Content,Comments,URL,Size of project,Main focus,Issue understanding effort,Implementation effort,Testing effort,Status,image Link ,Image Caption,Note,Labels,Linked pull requests,Assignees,JabRef main contact
+12290.0,Merge libraries,"As researcher, I have created dozens of `.bib` files, which I want to consolidate into one: I would like to point JabRef do a directory. Then, it recursively crawls the directory for `*.bib` files. For each found file: Import it in the currently opened library.   For each entry:   - If there is an equal entry, silently ignore it.  - If there is an entry with the same key, do not import it (or open the merge entries dialog, maybe configurable.)  - If there is a duplicate entry (according to our algorithms), there should a) popup the merge entries dialog) or b) do not the entry at all -- may configurable for ""silent dropping"" - see above   - If the attached file is not stored relatively under the directory of the bib file where it is imported, ask to copy it.  Note that this issue refs https://github.com/JabRef/jabref/issues/160. That issue is about updated paper-bib-files and a main file, whereas this issue here is about merging data of ""old"" bib files.","Test cases need to be implemented. Either create a separate sub folder in JabRef or use [jimfs](https://github.com/google/jimfs):
+
+```groovy
+    testImplementation ('com.google.jimfs:jimfs:1.2') {
+        exclude group: ""com.google.auto.service""
+        exclude group: ""com.google.code.findbugs""
+        exclude group: ""org.checkerframework""
+    }
+```
+
+---
+
+Hi we are a group of students from the ANU and we would really like to work on this issue. What is the procedure to go about doing that?
+
+---
+
+In addition to the above question, we would like to ask for some clarification surrounding definitions.
+What is the difference between an equal and duplicate entry? When an entry has the same key why should we not import it - from our understanding a key is like an intext reference which can have duplicates right? 
+Thank you very much.
+
+---
+
+@leonzolati I assigned you. Thus, it should be clear for others that someone is working on it.
+
+Providing some background: 
+
+- `.bib` files can have several thousand entries 
+- When merging different .bib files, they could be originating from different researchers. 
+- The result of a merge is a single .bib file
+- I want a single .bib file open and then execute the function ""Merge other bib files into current library...""
+- Merging 10 `.bib` files could lead to thousands of thousands of entries
+- As researcher, I do not want to have duplicates in my database.
+- I as user like the concept of Wizards guiding me through the features of JabRef
+- BibTeX does not allow having multiple entries in the same file having the SAME BibTeX key (because the key needs to be unique).
+
+> What is the difference between an equal and duplicate entry? 
+
+`org.jabref.model.entry.BibEntry#equals` compares two entries following the Java conventions for equality. `org.jabref.logic.database.DuplicateCheck#compareEntriesStrictly` uses JabRef's duplicate algorithm.
+
+> from our understanding a key is like an intext reference which can have duplicates right?
+
+I don't get your question fully.
+
+I think, you mean, the BibTeX key `coolbook` could be different for you and me. Thus, it is NOT enough to check for BibTeX key equivalence.
+
+However, `Leymann2022` could be the same entry. As researcher, I do NOT want to have the same entries in my database.
+
+Maybe following helps: Please check the paragraph https://en.wikipedia.org/wiki/BibTeX#Basic_structure at. With `\cite{KEY}` (from a `.tex` file), a reference to an entry in a `.bib` database is made. JabRef manages `.bib` files only. Example .bib file: https://github.com/JabRef/jabref/blob/main/src/test/resources/testbib/complex.bib
+
+I also have a small presentation at https://speakerdeck.com/koppor/jabref-and-open-source-development?slide=6 - however, it is somehow incomplete as `\cite{KEY}` is missing.
+
+---
+
+thank you for this explanation it helped us a lot. Just to keep you informed, we have a working prototype of the code with some black-box testing but plan to increase code coverage in the coming days. We would like to ask for some additional clarification on this point:
+
+what is meant by the following: If the attached file is not stored relatively under the directory of the bib file where it is imported, ask to copy it. Do you mean that the directory the the .bib files to merge should be in a child of the working directory and if it isn't, we should ask to copy it into a new directory that is a child of the working directory?
+
+Thank you very much, Leon.
+
+---
+
+> what is meant by the following: If the attached file is not stored relatively under the directory of the bib file where it is imported, ask to copy it. 
+
+Maybe, this is too confusing for the user and should be a separate functionality. :) - Forget in your PR.
+
+---
+
+Just out of curiosity, in which way is this different to opening both files in JabRef, copying all entries from one file and pasting them in the other file? Isn't there already some check for duplicates and possibilities of merging? And if not sufficient, should this be enhanced on the go while implementing this functionality?
+
+---
+
+It is more a convenience feature. JabRef currently does not allow for having a ""view"" on all bibtex libraries. JabRef is still file-based. Situation: the researcher group manages papers at c:\git-repositories\publications. I manage my bib at c:\git-repositories\private-library. I just want to know all entries of the whole group. I can open all bib files, but with > 300 publications of the whole group, the usability of JabRef would shrink. Moreover, I do not want to manually open the bib file of each new publication and put into JabRef. I just want, if I am in the mode of collecting references, to have a ""sync"" of existing references. Thereby, I do not want to think: Which publications are new? Which bib files might have changed...
+
+I know
+
+[![](https://imgs.xkcd.com/comics/automation.png)](https://www.explainxkcd.com/wiki/index.php/1319:_Automation)
+
+Nevertheless a good exercise for students to think of cases, edge cases, ...
+
+For sure, the duplication check needs to be adapted (in any case) - refs https://github.com/JabRef/jabref/pull/9769.
+
+---
+
+Got it, in your use case with a ton of different publications with own .bib files, that indeed makes sense!
+One more thing to add to your suggestion: Having the imported entries grouped in the central database by their original source will be pretty helpful (at least to me). That also includes that duplicates won't simply be skipped, but in the case that the duplicate comes from a new source, they should get assigned to the corresponding group in the central database.
+
+Additionally, there might be use cases where one wants to remove a group from an entry in the central database (possibly also remove the entry altogether if no groups from sources are left) in case where an entry is removed from a source. That might be even harder to implement in a robust way, though.",https://github.com/JabRef/jabref/issues/12290,medium,logic + UI,low,medium,high,Free to take,,,The development should really be done in a test-driven way. There should always be JUnit tests for the implementation to enable easier “code-and-fix” development.,,,,
+10559.0,Allow file attachment into the comments editor (Markdown),"#### How to reproduce 1. Create a library with the file directory is `.` 2. Firefox: Visit https://www.sequoiacap.com/article/ai-powered-developer-tools/ 3. Firefox: Import into JabRef 4. Go to the tab ""Comments"" 5. From Firefox: drag'n'drop the image onto the comment field  #### Expectation:  1. `![](dev-ai-wide-10.png)` appears in the editor  2. `dev-ai-wide-10.png` exists next to the `.bib` file (which is the file directory configured for the bib file)  #### Actual behavior    File is attached  #### Additional Info Note: Deep link to the image: https://www.sequoiacap.com/wp-content/uploads/sites/6/2023/03/dev-ai-wide-10.png?resize=1440,1400   #### TODOs  - [ ] 1. Use JabRef's download functionality - [ ] 2. Add link into comment field (next to cursor) - [ ] 3. Change ""Find unlinked files"" to ignore files linked in the comment fields  #### Background:  - Feature in VS.Code: https://code.visualstudio.com/updates/v1_79#_editor","Hello, I'm an undergraduate programming major that's eager to make my first GitHub contribution. Would I be able to claim this issue? Thanks!
+
+---
+
+I'm thoroughly occupied with the other issue I claimed (#10558), so I ""unassigned"" myself on this one. I'm not going to work on it at all, so it is completely free for someone else to claim.
+
+---
+
+Hi, I'm  looking for an issue for my project. Would you mind assigning this issue to me? I will try to fix it. Thanks!
+
+---
+
+Hello there, would you be able to assign this project to me? 
+I am supposed to work on an beginner - friendly issue for my Software Engineering Class.
+
+---
+
+As a general advice for newcomers: check out [Contributing](https://github.com/JabRef/jabref/blob/main/CONTRIBUTING.md) for a start. Also, [guidelines for setting up a local workspace](https://devdocs.jabref.org/getting-into-the-code/guidelines-for-setting-up-a-local-workspace) is worth having a look at.
+
+Feel free to ask here at GitHub, if you have any issue related questions. If you have questions about how to setup your workspace use JabRef's [Gitter](https://gitter.im/JabRef/jabref) chat. Try to open a (draft) pull-request early on, so that people can see you are working on the issue and so that they can see the direction the pull request is heading towards. This way, you will likely receive valuable feedback.
+
+---
+
+@weronikaulbricht Since there has not been any activity, I assume you have given up on this project, therefore will unassign you to make this issue available to other contributors. If you are still on it, just leave a message.
+
+---
+
+@ThiloteE If you would like, you can assign this issue to me!
+
+---
+
+I already assigned you to another good first issue today. Are you sure? Don't overload yourself.
+
+---
+
+Hey, I'm looking for a good first issue and want to work at this one. I already have installed the jabref-Program working on intellij. Currently I try to reproduce the issue and need more information about the guideline.
+
+At first what is important about the file directory, named: "".""?
+
+> #### How to reproduce
+> 1. Create a library with the file directory is `.`
+> 2. Firefox: Visit https://www.sequoiacap.com/article/ai-powered-developer-tools/
+> 3. Firefox: Import into JabRef
+> ...
+
+---
+
+@ADm1n766  create a new library in JabRef , then right click on the library properties -> General file directory  set to "".""
+this means it will take the relative path of the library, the location of the .bib file
+
+---
+
+Probably I've reproduced the Issue completely:
+At first I created a new library, then put some information in required fields from the website and copied the image ""03/dev-ai-wide-10.png?w=1024"" and if I have a connection to a network the image is displayed.
+
+But if I want to put the image per drag and drop from the website without saving in a file directory I get the exception:
+
+`Uncaught exception occurred in Thread[#53, JavaFX Application Thread, 5, main]
+ReferenceError: Can´t find variable: Mark`
+
+and much more detailed information. Thats the issue right?
+
+---
+
+@ADm1n766 Would be great if you could post the whole stackrace and if you have some local stuff already then go create a PR. Without seeing any code or the complete stacktrace  it's hard to identify the root cause
+
+---
+
+Of course, with pleasure! Here is a screenshot from my exception:
+![Issue-10559](https://github.com/JabRef/jabref/assets/89748226/ebd010f7-ce32-4479-80eb-b48da3c78696)
+
+
+ReferenceError: Can´t find the variable: Mark
+**The whole exception stacktrace was**:
+netscape.javascript.JSException: ReferenceError: Can't find variable: Mark
+	at javafx.web@22.0.1/com.sun.webkit.dom.JSObject.fwkMakeException(JSObject.java:160)
+	at javafx.web@22.0.1/com.sun.webkit.WebPage.twkExecuteScript(Native Method)
+	at javafx.web@22.0.1/com.sun.webkit.WebPage.executeScript(WebPage.java:1576)
+	at javafx.web@22.0.1/javafx.scene.web.WebEngine.executeScript(WebEngine.java:985)
+	at org.jabref@100.0.0/org.jabref.gui.preview.PreviewViewer.highlightSearchPattern(PreviewViewer.java:211)
+	at org.jabref@100.0.0/org.jabref.gui.preview.PreviewViewer.lambda$new$2(PreviewViewer.java:176)
+	at javafx.base@22.0.1/com.sun.javafx.binding.ExpressionHelper$SingleChange.fireValueChangedEvent(ExpressionHelper.java:192)
+	at javafx.base@22.0.1/com.sun.javafx.binding.ExpressionHelper.fireValueChangedEvent(ExpressionHelper.java:91)
+	at javafx.base@22.0.1/javafx.beans.property.ReadOnlyObjectPropertyBase.fireValueChangedEvent(ReadOnlyObjectPropertyBase.java:80)
+	at javafx.base@22.0.1/javafx.beans.property.ReadOnlyObjectWrapper.fireValueChangedEvent(ReadOnlyObjectWrapper.java:102)
+	at javafx.base@22.0.1/javafx.beans.property.ObjectPropertyBase.markInvalid(ObjectPropertyBase.java:113)
+	at javafx.base@22.0.1/javafx.beans.property.ObjectPropertyBase.set(ObjectPropertyBase.java:147)
+	at javafx.web@22.0.1/javafx.scene.web.WebEngine$LoadWorker.updateState(WebEngine.java:1264)
+	at javafx.web@22.0.1/javafx.scene.web.WebEngine$LoadWorker.dispatchLoadEvent(WebEngine.java:1379)
+	at javafx.web@22.0.1/javafx.scene.web.WebEngine$PageLoadListener.dispatchLoadEvent(WebEngine.java:1244)
+	at javafx.web@22.0.1/com.sun.webkit.WebPage.fireLoadEvent(WebPage.java:2577)
+	at javafx.web@22.0.1/com.sun.webkit.WebPage.fwkFireLoadEvent(WebPage.java:2421)
+	at javafx.web@22.0.1/com.sun.webkit.network.URLLoaderBase.twkDidFinishLoading(Native Method)
+	at javafx.web@22.0.1/com.sun.webkit.network.HTTP2Loader.notifyDidFinishLoading(HTTP2Loader.java:566)
+	at javafx.web@22.0.1/com.sun.webkit.network.HTTP2Loader.lambda$callBackIfNotCanceled$10(HTTP2Loader.java:429)
+	at javafx.graphics@22.0.1/com.sun.javafx.application.PlatformImpl.lambda$runLater$10(PlatformImpl.java:456)
+	at java.base/java.security.AccessController.doPrivileged(AccessController.java:400)
+	at javafx.graphics@22.0.1/com.sun.javafx.application.PlatformImpl.lambda$runLater$11(PlatformImpl.java:455)
+	at javafx.graphics@22.0.1/com.sun.glass.ui.InvokeLaterDispatcher$Future.run(InvokeLaterDispatcher.java:95)
+	at javafx.graphics@22.0.1/com.sun.glass.ui.win.WinApplication._runLoop(Native Method)
+	at javafx.graphics@22.0.1/com.sun.glass.ui.win.WinApplication.lambda$runLoop$3(WinApplication.java:184)
+	at java.base/java.lang.Thread.run(Thread.java:1583)
+
+---
+
+Ah interesting, that is coming from the javascript that is used for the search highlighting:
+
+>  at org.jabref@100.0.0/org.jabref.gui.preview.PreviewViewer.highlightSearchPattern(PreviewViewer.java:211)
+
+---
+
+The issue at hand is about the Markdown editor (!) , not the preview. 
+
+As picture:
+
+![image](https://github.com/JabRef/jabref/assets/1366654/4356060c-d7f7-4941-b813-0f2bb33f975a)
+
+Please try to focus on that and not to find other issues.
+
+The class to modify should be https://github.com/JabRef/jabref/blob/f570a2d9157f9667bc84a1c2e4e6a4f15d999ca5/src/main/java/org/jabref/gui/fieldeditors/MarkdownEditor.java#L15.
+
+Note for developers: The preview is discussed in an internal issue https://github.com/JabRef/jabref-issue-melting-pot/issues/452.
+
+---
+
+Hello I've been looking for a good first issue and I would like to implement this one. I just wanted to ask for more information on how to reproduce the issue:
+- Like the way you can add an image from the website, is this done with the extension or you drag and drop from the web browser on to JabRef?
+- Or does this issue apply to when you copy and paste an image from a website or also from the file explorer?
+
+---
+
+Hi, I've been working for a bit on this issue and I managed to add the functionalities to drag-and-drop and also copy-paste images on the markdown editor and insert the text in the ![]() format, the next challenge is that the way I found to access files is by using ""file://"" with the absolute path of the image so it ends up looking like this:
+
+![Image](https://github.com/user-attachments/assets/6185fb6d-7f01-474a-97ac-1bde0307103d)
+
+For the next part I'm planning to make it so that the markdown editor shows only the image name instead of the full path but then the preview adds the ""file://"" so it can access the image, there is also a few other details here that maybe aren't inside the scope of the issue but here they are:
+
+- The images are shown with their actual size so they end up mostly looking too big for the preview pane
+- I'm still not able to check if the image is on the default directory or able to move/copy images that aren't in this directory (for now I'm planning to at least check if the image is on the folder)
+
+So it would help me if you could at least point me in the right direction so I can solve this in the best way possible
+
+---
+
+>     * Like the way you can add an image from the website, is this done with the extension or you drag and drop from the web browser on to JabRef?
+
+See step 5 on the issue description: Drag'n'drop from web browser.
+
+Additionally: drag''drop from the file system should also be possible.
+
+When drag'n'drop of a file, the ususal file attachment handling should be made. (which moves the file if it is outside, the functionality is there)
+
+Moreover, I think, it would be good if drag'n'drop from firefox, the file should also be linked. Then, one does not have issues at find-unlinked-files.
+
+>     * Or does this issue apply to when you copy and paste an image from a website
+
+This is an additional wish, you can also implement that.
+
+>     *  or also from the file explorer?
+
+This is an additional wish, you can also implement that.
+
+---
+
+> Hi, I've been working for a bit on this issue and I managed to add the functionalities to drag-and-drop and also copy-paste images on the markdown editor and insert the text in the format, 
+
+Nice! You can open a PR if you want. It might be hard to discuss things with screenshots only.
+
+> the next challenge is that the way I found to access files is by using ""file://"" with the absolute path of the image so it ends up looking like this:
+
+`file://` is wrong. 
+
+See how it works in markdown: https://github.com/JabRef/jabref/blob/main/README.md. Click on ""Raw"" and see 
+
+    ![main table](docs/images/jabref-mainscreen.png)
+
+no `file://`.
+
+> For the next part I'm planning to make it so that the markdown editor shows only the image name instead of the full path 
+
+The path needs to be relative. See also the handling of linked files. - Maybe, it is good to re-use the linked files functionality.
+
+> but then the preview adds the ""file://"" so it can access the image, there is also a few other details here that maybe aren't inside the scope of the issue but here they are:
+>
+>    The images are shown with their actual size so they end up mostly looking too big for the preview pane
+
+There is [Resizable Image Extension](https://github.com/vsch/flexmark-java/wiki/Extensions#resizable-image-extension)
+
+>   I'm still not able to check if the image is on the default directory or able to move/copy images that aren't in this directory (for now I'm planning to at least check if the image is on the folder)
+
+`org.jabref.logic.util.io.FileUtil#find(java.lang.String, java.util.List<java.nio.file.Path>)` is your friend here.
+
+---
+
+@JorECardenas even if you have dropped this issue, opening a pull-request would be nice, since you say you have solved the issue at least partially. Other people might pick it up from there.
+
+---
+
+Hi, I made the PR draft #12193 of my attempt to add this feature, I hope it is helpful to the next person that works on this issue",https://github.com/JabRef/jabref/issues/10559,small,UI,low,low,,Free to take,,,,"component: entry-editor, good first issue",https://github.com/JabRef/jabref/pull/12193,,
+10371.0,jabref-meta storage in bib file should be improved (by switching to embedded JSON),"## Context  While seeing that diff, I thought, something is really wrong:  ![B](https://github.com/JabRef/jabref/assets/1366654/6c20e196-bd75-411c-b4d8-1bf2406d3d2c)  The semicolon on position 1 indicates that multiple meta data items are can be written into `@Comment`. This was clear to me today (and not in 2016 https://github.com/JabRef/jabref/issues/960). This would be great as this would minimize the number of `@Comment` entries. However, the `saveActions` also use `;` as delimiter (position 2).  The ""feature"" of non-merging the meta fields is long time present. See e.g., an old issue report https://github.com/JabRef/jabref/issues/250.  Thus, a straight-forward merge is most probably not possible.  Code hint: Separation according to `;` is done at org.jabref.logic.importer.util.MetaDataParser#getNextUnit  ---  ## Call for new metadata storage  Single JSON in @Comment field  Example:  ```bibtex @Comment{jabref-meta-0.1.0 {   ""saveActions"" :   {     ""state"": true,     ""date"": [""normalize_date"", ""action2""],     ""pages"" : [""normalize_page_numbers""],     ""month"" : [""normalize_month""]   } } } ```  Content:  ```json {   ""saveActions"" :   {      ""state"": true,     ""date"": [""normalize_date"", ""action2""],     ""pages"" : [""normalize_page_numbers""],     ""month"" : [""normalize_month""]   } } ```  Decision outcome: Use ""Single JSON in @Comment field""  ---  Migration path:  - v6.0 can read and write both setting formats   -   when reading, the new format ""wins"" (if both exists) - v7.0 can read both settings, but writes only new setting format  ---  After this is implemented, we can work on https://github.com/JabRef/jabref/issues/8701  ---  # ADR  ## Single JSON in @Comment field  - Good, because a single `@Comment` element is enough - Good, because JSON parser can directly be used - Good, because we can nest elements in the json without the need of a custom format - Neutral, because JSON is nested in BibTeX  - Bad, because syntax highlighting won't work - Bad, because the meta format changes - Bad, because looks ""hacky""  ## Multiple JSON  Each preference could have a separate JSON nesting.  - Bad, because lookup would be done using BibTeX data and second lookup using JSON. The preferences should be in a consistent format.  ## BibTeX  Example (From https://github.com/koppor/jabref/issues/232)   old:  ```bibtex @Comment{jabref-meta: saveActions:enabled; date[normalize_date] pages[normalize_page_numbers] month[normalize_month] ;} ```  new:  ```bibtex @JabRef{saveActions,   state = {enabled},   date = {normalize_date, action2}   pages = {normalize_page_numbers}   month = {normalize_month} } ```  - Good, because feels natural - Good, because no additional parsing logic needs to be implemented - Good, because we currently have only one level of key/value pairs for the meta data (to be checked) - Bad, because even nested list (e.g., `normalize_date, action2`) is a custom format. - Bad, because multiple elements have to be used:  One for each meta data key - Bad, because does not allow for nesting of properties - Bad, because other tools might treat these entries special - Bad, because ""old"" JabRef versions will treat these entries as ""normal"" entries  ## @Comment and then nested  JabRef v5.9 (and before) used that format.  - Good, because arbitrary content can be used - Bad, because the parsing logic needs to be written for the content inside  ## JSON at the end of the file  New entries always start with @. Anything outside the “argument” of a “command” starting with an @ is considered as a comment. This gives an easy way to comment a given entry: just remove the initial @. As usual when a language allows comments, don’t hesitate to use them so that you have a clean, ordered, and easy-to-maintain database. Conversely, anything starting with an @ is considered as being a new entry  ``` @Article{demo,    note={just an example article to illustrate the **previous** entry} }  // jabref-meta-0.1.0 {   ""saveActions"" :  {    ""state"": true,    ""date"": [""normalize_date"", ""action2""],    ""pages"" : [""normalize_page_numbers""],    ""month"" : [""normalize_month""]   } } ```  ","BibDesk on mac stores its groups into apple plist xml format:
+
+![grafik](https://github.com/JabRef/jabref/assets/320228/456c54b8-b11f-4250-96c1-215c529acbb9)
+
+---
+
+Follow-up issues:
+
+- https://github.com/JabRef/jabref/issues/8701
+- https://github.com/JabRef/jabref/issues/9840#issuecomment-1545379313
+
+---
+
+Sorry I'm new here and I want to work on this issue, I try to break this issue into some small steps, please check if I understand this issue right.
+
+1. write a unit test input is the Example in `Single JSON in @comment field`.
+     - I don't know the expected output exactly in unit test now, but I'll try to figure it out later.
+```
+@Comment{jabref-meta-0.1.0
+{
+  ""saveActions"" :
+  {
+    ""state"": true,
+    ""date"": [""normalize_date"", ""action2""],
+    ""pages"" : [""normalize_page_numbers""],
+    ""month"" : [""normalize_month""]
+  }
+}
+}
+```
+2. Update `MetaDataParser#getNextUnit` to handle the new JSON format in unit test case
+3. Write logic code to parse, read and write new JSON format.
+     - I didn't find the proper place to put these logic code,  maybe I should put them in `MetaDataSerializer`, `MetaDataParser`? 
+     - And I didn't find the old code to read `@Comment` in this step now, maybe in `BibtexDatabaseWriter`?
+4. Add more corner case in unit test about this update.
+
+---
+
+>     1. write a unit test input is the Example in `Single JSON in @comment field`.
+
+Yes
+
+>        * I don't know the expected output exactly in unit test now, but I'll try to figure it out later.
+
+The JSON content itself. Maybe the GSon library is your friend. I made good experiences in the http server part with it.
+
+>     2. Update `MetaDataParser#getNextUnit` to handle the new JSON format in unit test case
+
+The place is ´org.jabref.logic.importer.fileformat.BibtexParser#parseJabRefComment`.
+
+>     3. Write logic code to parse, read and write new JSON format.
+
+The hole `MetaDataParser` can be ""deleted"" - and a new loading from JSON. I think, it is JSON -> DTO -> metadata. Maybe also directly from JSON to MetaData. -- ""deleted"" is not quite true, because JabRef should be able to read ""old"" files - and on version 7, the old metadata is not writtin any more. In version 6, both formats are read and written; with the new format taking predecdence)
+
+>        * I didn't find the proper place to put these logic code,  maybe I should put them in `MetaDataSerializer`, `MetaDataParser`?
+
+- Reading: See above. 
+- Writing: org.jabref.logic.exporter.BibDatabaseWriter#writeMetaData
+
+>        * And I didn't find the old code to read `@Comment` in this step now, maybe in `BibtexDatabaseWriter`?
+
+See above.
+
+There will be many unit tests for that.
+
+---
+
+OK, it is clear now, please assign to me.
+
+---
+
+/assign @leaf-soba
+
+---
+
+👋 Hey @leaf-soba, thank you for your interest in this issue! 🎉
+
+We're excited to have you on board. Start by exploring our [Contributing](https://github.com/JabRef/jabref/blob/main/CONTRIBUTING.md) guidelines, and don't forget to check out our [workspace setup guidelines](https://devdocs.jabref.org/getting-into-the-code/guidelines-for-setting-up-a-local-workspace) to get started smoothly.
+
+In case you encounter failing tests during development, please check our [developer FAQs](https://devdocs.jabref.org/code-howtos/faq.html)!
+
+Having any questions or issues? Feel free to ask here on GitHub. Need help setting up your local workspace? Join the conversation on [JabRef's Gitter chat](https://gitter.im/JabRef/jabref). And don't hesitate to open a (draft) pull request early on to show the direction it is heading towards. This way, you will receive valuable feedback.
+
+Happy coding! 🚀
+
+⏳ Please note, you will be automatically unassigned if the issue isn't closed within **30 days** (by **29 November 2024**). A maintainer can also add the ""**📌 Pinned**"""" label to prevent automatic unassignment.",https://github.com/JabRef/jabref/issues/10371,medium,logic,medium,high,high,Free to take,https://github.com/JabRef/jabref/assets/1366654/6c20e196-bd75-411c-b4d8-1bf2406d3d2c,"The image presents a block of code written in a simple, unadorned, black font against a white background. The code is structured in a single line, with each line ending with a semicolon. The code includes a comment at the top, followed by a line that starts with the word ""Comment"" and then a line that starts with the word ""Save Actions"". The code also includes a line that starts with the word ""all-text-fields"" and then a line that starts with the word ""date"". The code continues with lines that start with the word ""Pages"" and then a line that starts with the word ""normalize"". The code also includes a line that starts with the word ""Save Actions"" and then a line that starts with the word ""Save Actions"". The code is numbered using the words ""1"" and ""2"". ",,good second issue,,,
+11221.0,Rich diff for group changes (diffs),"When a library is modified externally, the group diff is very small.  To reproduce:  1. Create a new library with a few groups and assign some entries to them 2. Outside of JabRef, open the bib file in a text editor, scroll down to the end of JabRef and modify the group structure, e.g., change the group name or add new group by copy and paste 3. Wait for the dialog ""This library has been modified by another program"" 4. Click on Review Changes 5.  See the metadata like in the screenshot  ![image](https://github.com/JabRef/jabref/assets/1366654/fde6d2b8-c813-4f18-9215-b7697de9133e)  The line ""Modified groups tree"" is generated from the object `org.jabref.logic.bibtex.comparator.GroupDiff`. This class should be refined to show a ""real"" diff (which is then somehow passed via org.jabref.gui.collab.DatabaseChange#setChangeName inside GroupDiff).  The second block with `Optional` is originating by simply outputting the list of differences and each old and new object with `toString()`. Since the group diff is handled explicitly (by org.jabref.logic.bibtex.comparator.MetaDataDiff#getGroupDifferences) and implicilty by the list `org.jabref.logic.bibtex.comparator.MetaDataDiff#getDifferences` it currently appears twice. (org.jabref.gui.collab.DatabaseChangeList#compareAndGetChanges)  The groupDiff should be removed from `MetaDataDiff` and handled in `org.jabref.gui.collab.DatabaseChangesResolverDialog`.   - [ ] The dialog should split up the changes in the meta data to separate lines to resolve - [ ] The button ""Merge"" should be clickable and a UI appear  Ideas:  1. Simple text highlight of the diff. See org.jabref.gui.mergeentries.DiffHighlighting for ideas 2. Create a real diff for groups (enhanced `GroupDiff`) and a UI to handle that 3. Convert group structure to JSON, offer RichTextEditor for JSON. Convert JSON back to group structure. Use web technologies to handle the JSON and the diff. Embed the html page inside a [WebView](https://docs.oracle.com/javase/8/javafx/api/javafx/scene/web/WebView.html) used. (Use some JavaScript library to handle JSON diffs.)  ---  - Related issue: https://github.com/JabRef/jabref/issues/11220 (which is a small part for the UI work) - Converting the groups structure into JSON is preparation work for https://github.com/JabRef/jabref/issues/10371. ",,https://github.com/JabRef/jabref/issues/11221,medium,logic + UI,medium,medium,medium,Free to take,https://github.com/JabRef/jabref/assets/1366654/fde6d2b8-c813-4f18-9215-b7697de9133e,"The image shows a screenshot of a Mac OS X application displaying a ""External Changes Resolver"" window. The window is titled ""External Changes Resolver"" and is set to the ""Activate"" mode. The main content of the window is a table with two columns: ""Change"" and ""Description"". The table displays three changes: ""Delete data change"", ""Modified groups tree"", and ""Merge"". The ""Delete data change"" change is marked as ""Deleted"" and the ""Modified groups tree"" change is marked as ""Modified"". The ""Merge"" change is marked as ""Merged"". The table is presented in a light gray color with a dark gray border. The application is set to the ""Activate"" mode, and the ""Delete data change"" change is currently selected. The application is running on macOS 10.13 or later. ",,component: groups,,,
+12364.0,Support multiple journal abbreviations lists,"## Background  JabREf has suport to abbreviate and unabbreviate journal names: https://docs.jabref.org/advanced/journalabbreviations  With https://github.com/JabRef/jabref/pull/9504, JabRef has much better internal handling of journal lists.  ## Feature  The dropdown of JabRef should not show a single ""JabRef built in list"", but should show the various lists we offer.  ![Image](https://github.com/user-attachments/assets/c9be41a4-0b14-4c05-ac4f-1601b649c4f0)  Steps:  1. Create a good title for the list    1. Option 1: Make https://github.com/JabRef/abbrv.jabref.org/tree/main/journals#readme a table and parse the table    2. Option 2: Hard-code .csv file and journal list title (This is a quick win)    3. Option 3: Add title to CSV file (The title could be added (using `#` which indicates a comment)) - refs second item of https://github.com/koppor/jabref/issues/48  Instead of a dropdown, have a list of   - build-in lists  - external lists - custom list  Similar to ""Databases"" at SLR:  ![Image](https://github.com/user-attachments/assets/cf0ed7e3-736e-4f18-912c-ab0efe598029)  Or similar to the ""Protected Terms File""  ![Image](https://github.com/user-attachments/assets/5b8d9b5e-f392-46d9-9e34-6eda690ea48a)  Then, one can enable and disable with a click.  ---  Attention: There are dotless and dot abbreviation lists - maybe the UI should distinguish them, too.  ---  - List of journals will be hard-coded  - MVStore should store each list in a separate table - Converter needs to be adapted  The yellow one should be replaced, the green one should be kept - and updated upon selection change at the yellow one.  ![Image](https://github.com/user-attachments/assets/4c4f0e25-6085-4cc1-9fe9-c73072f135b4)  ---  Optionally, online lists could be downloaded - User could point to https://github.com/JabRef/abbrv.jabref.org/tree/main/journals and select a list from there - or ""just"" put a CSV online link.","/assign-me
+
+---
+
+👋 Hey @Eslam-Radwan, thank you for your interest in this issue! 🎉
+
+We're excited to have you on board. Start by exploring our [Contributing](https://github.com/JabRef/jabref/blob/main/CONTRIBUTING.md) guidelines, and don't forget to check out our [workspace setup guidelines](https://devdocs.jabref.org/getting-into-the-code/guidelines-for-setting-up-a-local-workspace) to get started smoothly.
+
+In case you encounter failing tests during development, please check our [developer FAQs](https://devdocs.jabref.org/code-howtos/faq.html)!
+
+Having any questions or issues? Feel free to ask here on GitHub. Need help setting up your local workspace? Join the conversation on [JabRef's Gitter chat](https://gitter.im/JabRef/jabref). And don't hesitate to open a (draft) pull request early on to show the direction it is heading towards. This way, you will receive valuable feedback.
+
+Happy coding! 🚀
+
+⏳ Please note, you will be automatically unassigned if the issue isn't closed within **90 days** (by **10 May 2025**). A maintainer can also add the ""**📌 Pinned**"""" label to prevent automatic unassignment.
+
+---
+
+@koppor 
+can you provide more information about the feature and the solution? 
+I have been reading the code for 2 days and found that there is a `JournalAbbreviationRepository` class that fetches the abbreviations from somewhere and loads them to the other classes, also I wanted to know what classes should I make or what classes that will be replaced
+
+Thanks in advance
+
+---
+
+> can you provide more information about the feature and the solution?
+
+I currently do not have resources for that. I am sorry.
+
+Note that this is a medium-sized project and requires some understanding of JabRef's code. Maybe move on to another issue.
+
+---
+
+@Eslam-Radwan Maybe you first tackle https://github.com/JabRef/jabref/issues/10557
+
+I unassign you here.
+
+---
+
+/assign-me
+
+---
+
+👋 Hey @priyanshu16095, thank you for your interest in this issue! 🎉
+
+We're excited to have you on board. Start by exploring our [Contributing](https://github.com/JabRef/jabref/blob/main/CONTRIBUTING.md) guidelines, and don't forget to check out our [workspace setup guidelines](https://devdocs.jabref.org/getting-into-the-code/guidelines-for-setting-up-a-local-workspace) to get started smoothly.
+
+In case you encounter failing tests during development, please check our [developer FAQs](https://devdocs.jabref.org/code-howtos/faq.html)!
+
+Having any questions or issues? Feel free to ask here on GitHub. Need help setting up your local workspace? Join the conversation on [JabRef's Gitter chat](https://gitter.im/JabRef/jabref). And don't hesitate to open a (draft) pull request early on to show the direction it is heading towards. This way, you will receive valuable feedback.
+
+Happy coding! 🚀
+
+⏳ Please note, you will be automatically unassigned if the issue isn't closed within **90 days** (by **23 May 2025**). A maintainer can also add the ""**📌 Pinned**"""" label to prevent automatic unassignment.
+
+---
+
+/unassign-me
+
+---
+
+👋 Hey @priyanshu16095, you've been automatically unassigned from this issue due to inactivity.
+
+> [!NOTE]
+> If you'd like to be re-assigned, just leave another comment or ask a maintainer to assign you again.
+> If you're still actively working on the issue, let us know by commenting, and we can pin it to prevent automatic unassignment.",https://github.com/JabRef/jabref/issues/12364,medium,logic + UI,medium,medium,,Free to take,https://github.com/user-attachments/assets/c9be41a4-0b14-4c05-ac4f-1601b649c4f0,"The image shows a computer screen displaying a text editor with a white background. The text editor is divided into two sections. The left section contains the text ""Journal Abbreviations"" and ""Journal Fits"", with the latter section currently showing ""JAR+REF built in List"". The right section contains the text ""Journal Abbreviations"" and ""Journal Fits"", with the latter section currently showing ""JAR+REF built in List"". A cursor is hovering over the ""JAR+REF built in List"" section, suggesting that it is being edited. 
+
+The image presents a study parameters selection screen, a digital interface that allows users to define study parameters. The screen is divided into three sections: ""Authors and Title"", ""Research Questions"", and ""Databases"". The ""Authors and Title"" section is currently empty. The ""Research Questions"" section is also empty. The ""Databases"" section is currently empty. The ""Databases"" section is currently empty. The ""Databases"" section is currently empty. The ""Databases"" section is currently empty. The ""Databases"" section is currently empty. The ""Databases"" section is currently empty. The ""Databases"" section is currently empty. The ""Databases"" section is currently empty. The ""Databases"" section is currently empty. The ""Databases"" section is currently empty. The ""Databases"" section is currently empty. The ""Databases"" section is currently empty. The ""Databases"" section is currently empty. The ""Databases"" section is currently empty. The ""Databases"" section is currently empty. The ""Databases"" section is currently empty. The ""Databases"" section is currently empty. The ""Databases"" section is currently empty. The ""Databases"" section is currently empty. The ""Databases"" section is currently empty. The ""Databases"" section is currently empty. The ""Databases"" section is currently empty. The ""Databases"" section is currently empty. The ""Databases"" section is currently empty. The ""Databases"" section is currently empty. The ""Databases"" section is currently empty. The ""Databases"" section is currently empty. The ""Databases"" section is currently empty. The ""Databases"" section is currently empty. The ""Databases"" section is currently empty. The ""Databases"" section is currently empty. The ""Databases"" section is currently empty. The ""Databases"" section is currently empty. The ""Databases"" section is currently empty. The ""Databases"" section is currently empty. The ""Databases"" section is currently empty. The ""Databases"" section is currently empty. The ""Databases"" section is currently empty. The ""Databases"" section is currently empty. The ""Databases"" section is currently empty. The ""Databases"" section is currently empty. The ""Databases"" section is currently empty. The ""Databases"" section is currently empty. The ""Databases"" section is currently empty. The ""Databases"" section is 
+
+The image shows a screenshot of a file management interface (FMI) within a software application. The FMI interface is primarily white with gray text and blue accents. The top left corner displays the title ""Protected terms files"" in a bold, blue font. The FMI interface is organized into a table with columns for ""Enabled"", ""Description"", and ""File"". The ""Enabled"" column contains checkboxes for ""Months and weekdays in English"" and ""Countries and territories in English"", indicating that these terms are currently enabled. The ""Description"" column contains the text ""Months and weekdays in English"" and ""Countries and territories in English"", indicating that these terms are described as such. The ""File"" column contains the text ""Internal list"", indicating that these terms are stored in an internal list. The FMI interface also includes tabs for ""Protected terms files"", ""External programs"", ""External file types"", ""Journal abbreviations"", ""Groups"", ""Entry editor"", ""Import and Export"", and ""Custom editor tabs"". The bottom right corner of the FMI interface shows buttons for ""Add protected terms file"" and ""New protected terms file"", indicating that these options are currently selected. 
+
+The image shows a screenshot of a webpage displaying a list of journal abbreviations. The webpage is titled ""Journal abbreviations"" and is presented in a clean, white background. The list is organized into two columns: ""Full journal name"" and ""Abbreviation name"". The first row of the list contains the full journal names, followed by the abbreviations for each. The abbreviations are listed in a simple, black font. The second row of the list contains the abbreviations for each journal. The list is presented in a grid format, with each row containing three abbreviations. The abbreviations are presented in a simple, black font. The webpage also includes a search bar at the top, and a yellow banner at the top of the page displaying the URL ""Citizen.kopro.DownloadJournal.lst.dat.cz"". 
+",,"component: journal abbreviations, project: gsoc",,,
+,,,,,,,,,,,,,,,,,
+9798.0,"If user moved file, it should simply be relinked","Start:  ```bibtex @misc{test,   file = {a.pdf} } ```  File `a.pdf` exists  User moves `a.pdf` into `folder-a`.  When ""Find unlinked files"" is started, JabRef should  - Recognize that `a.pdf` of `test` is missing - `folder-a/a.pdf` does not belong to any entry - Rewrite the link of `test` from `a.pdf` to `folder-a/a.pdf`  If `a.pdf` exists multiple times, no rewrite should be done.  ## First implementation  The functionality should be in ""Automatically set file links"" (Quality -> Automatically set file links). In case it is absolutely sure that the file was moved (i.e., no two files with the same name), they should be moved.  ![image](https://user-images.githubusercontent.com/1366654/231806628-87b3e84e-ff2a-46bb-a1f1-bc40af9425ef.png)  Current output:  ![image](https://user-images.githubusercontent.com/1366654/231807278-2da3d3db-f6e0-4794-802b-1c95404ac6b9.png)  ## Follow-up implementation  The ""Search for unlinked files"" (Lookup -> Find unlinked files) dialog should get two columns as search result. Currently 1.  - column 1: file x@folder y (as it is currently; with checkmarks) - column 2: candidate entry (citation key. If clicked, main table jumps to that entry)  In case no candidate entry exists, ""<new>"" is put in. In case two (or more) candidate entries exist, the cell turns into a dropdown. The jump link is next to the drop down.  ![image](https://user-images.githubusercontent.com/1366654/234195233-af93b6a5-c276-457d-a9f6-c2724ad6e044.png)  ---  **Update 2024-01-09**: Testing effort **high** is serious. Crafting test cases for different scenarios is necessary. See especially the comment at https://github.com/JabRef/jabref/issues/9798#issuecomment-1761330493.  **Update 2024-03-05**: Testing effort **high** is really serious. A single test case is not enough. The PR https://github.com/JabRef/jabref/pull/10526 showed an initial test case. -- One could think of using https://github.com/google/jimfs for more advanced tests. However `@TempDir` with some files should be enough. ","Hello my name is Alexandra Stathopoulou and i am an academic student in a greek University. For my semester course I have been asked to contribute in an open source software project and i would like to take on this issue.
+Could I be assigned on this?
+
+---
+
+As a general advice for newcomers: check out [Contributing](https://github.com/JabRef/jabref/blob/main/CONTRIBUTING.md) for a start. Also, [guidelines for setting up a local workspace](https://devdocs.jabref.org/getting-into-the-code/guidelines-for-setting-up-a-local-workspace) is worth having a look at.
+
+Feel free to ask here at GitHub, if you have any issue related questions. If you have questions about how to setup your workspace use JabRef's [Gitter](https://gitter.im/JabRef/jabref) chat. Try to open a (draft) pull-request early on, so that people can see you are working on the issue and so that they can see the direction the pull request is heading towards. This way, you will likely receive valuable feedback.
+
+---
+
+Would be great to see this! Only question is, should this be always done automatically? Especially for some cases this might create wrong links (before two files ""a.pdf"" exist at different places; user deletes one; now the other ""a.pdf"" gets linked, although it's possibly different).
+
+---
+
+@claell The ""First Implementation"" is fully automatic. The second one has a user check build in.
+
+May I ask if your described case is an edge case? OK, there could be ""download.pdf"" being linked. Howver, JabRef supports one with renaming files to a pattern. The default is even `CitationKey - Title`. I doubt that it often happens that two files following that pattern are semantically different. -- Maybe, you bring up another description, saying that having duplicate files in differnt folders happens often?
+
+---
+
+In addition to the proposed implementations, I suggest a button here in case the file wasn't found. Right now the UX isn't great, the user only sees the file wasn't found and there is no action to try to solve that.
+
+![grafik](https://user-images.githubusercontent.com/6171135/234823132-eaa637cc-dfc4-4c5f-b1f2-a6e022cd3bcc.png)
+
+---
+
+Regarding the described case: Yes, this is an edge case, but robust implementations should cover such edge cases to not create wrong data.
+Personally, I don't use that feature with renaming files to a pattern (yet). If I would, I might not even have this issue, as the current file searching implementations that JabRef has all rely on such renamed files. So this issue here is especially relevant for people who don't use the pattern named files. The function described in this issue would have been very useful to me after importing a .bib file from Citavi which had the file names, but not the correct directory included. At this stage, there are no pattern named files, as they haven't been opened in JabRef before.
+
+---
+
+Hello there, 
+
+I have been looking through the issue ***for the first implementation*** and this is the solution I have come up with:
+
+First, when the Search for unlinked local files is initiated, the program should first review all the entries of the current library where the file input is filled. For those entries, the program should check if the file name and the full path are valid (exists and matches to some file in the local folders). If either of these do not exist then the entry name (entry ID) should be kept in an array, as well as the file’s name. 
+Then, the Search for unlinked local files begins in the local machine as it is done currently. The filename saved as mentioned above shall be searched for locally. If found the path of this unlinked file should be added to the previous array as a new addition.
+
+If (a) the file is not found, or (b) the path is not recognized and a file with the same name is found in a different folder the user should be informed with the display of the right message. Also, the user should be advised to (a) delete the file input or (b) change the file path.
+
+If this is the case, a fitting message shall appear on the screen informing the user that:
+a)	The file path or name of an entry is not found or matched to a local file.
+
+b)	The file path of an entry is not matched and a file with the specific name is found in the local folder.
+
+***For example, as mentioned in the issue the message shall be:***
+
+a)	Entry: test, file: a.pdf
+File name or path not found or matched to a local file.
+You are advised to delete the file input as it is not valid.
+
+b)	Entry: test, file: a.pdf
+Invalid file path. File named: a.pdf found on local folder: folder-a.
+You can automatically change file path by selecting entry and using the “Automatically set file links” key (F7).
+
+Lastly, when the Automatically set files link key is pressed the program shall change the file path to the new full path of the file with the same name found unless more than one file has the same name.
+
+***Please inform me about your thoughts on this approach.***
+
+Kind regards,
+Alexandra Stathopoulou
+
+---
+
+> The function described in this issue would have been very useful to me after importing a .bib file from Citavi which had the file names
+
+Can you describe how citavi names the files?
+
+We surely could make a notification listing all entries having non-existant files, but other entries with the same filename. (In the case for auto linking). Then, the user can manually investigate.
+
+---
+
+> In addition to the proposed implementations, I suggest a button here in case the file wasn't found. Right now the UX isn't great, the user only sees the file wasn't found and there is no action to try to solve that.
+> 
+> ![grafik](https://user-images.githubusercontent.com/6171135/234823132-eaa637cc-dfc4-4c5f-b1f2-a6e022cd3bcc.png)
+
+Yeah! Currently, JabRef tries magically to resolve the file link, which causes confusion sometimes: https://github.com/JabRef/jabref/issues/9800
+
+---
+
+Your description starts well.
+
+Then, I have some comments:
+
+> [...] ]f either of these do not exist then the entry name (entry ID) should be kept in an array, as well as the file’s name.
+
+You do not need an ordering (which an array provides). It should be another data structure. Maybe `Map<String,BibEntry>`, where `String` is the filename. - 
+
+> Then, the Search for unlinked local files begins in the local machine as it is done currently. The filename saved as mentioned above shall be searched for locally. If found the path of this unlinked file should be added to the previous array as a new addition.
+
+The array contains files not existing any more, now you add existing files?
+
+> If (a) the file is not found, or (b) the path is not recognized and a file with the same name is found in a different folder the user should be informed with the display of the right message. Also, the user should be advised to (a) delete the file input or (b) change the file path.
+
+Nothing with prompts please. JabRef should do ""magic"" here (because it is ""**automatically** set file links). Prompts should be done in the second option (""Follow-up implementation""). The second one is ""Files -> Find unlinked files"" with a UI.
+
+> a) Entry: test, file: a.pdf File name or path not found or matched to a local file. You are advised to delete the file input as it is not valid.
+
+A user put the file into the `library` folder, because he wants to collect it as reference. Deletion would remove the file from the references. It should be added. --> The user can use the ""Find unlinked files"" functionality for that.
+
+> b) Entry: test, file: a.pdf Invalid file path. File named: a.pdf found on local folder: folder-a. You can automatically change file path by selecting entry and using the “Automatically set file links” key (F7).
+
+The automatically set file links should work perfectly when selecting all entries of the library.
+
+> Lastly, when the Automatically set files link key is pressed the program shall change the file path to the new full path of the file with the same name found unless more than one file has the same name.
+
+This is the intention. Building a data structure based on the existing entries and the file system is necessary for it.
+
+---
+
+> > The function described in this issue would have been very useful to me after importing a .bib file from Citavi which had the file names
+> 
+> Can you describe how citavi names the files?
+> 
+> We surely could make a notification listing all entries having non-existant files, but other entries with the same filename. (In the case for auto linking). Then, the user can manually investigate.
+
+That would be great (also for other use cases). I don't exactly remember right now; will investigate.
+
+---
+
+Here is an example from a .bib export from Citavi (the colons seem to be Citavi specific?):
+
+```
+@misc{Glinz.2020,
+ author = {Glinz, Martin and {van Loenhoud}, Hans and Staal, Stefan and Bühne, Stan},
+ date = {2020},
+ title = {Handbuch für das CPRE Foundation Level nach dem IREB-Standard: Aus- und Weiterbildung zum Certified Professional for Requirements Engineering (CPRE) Foundation Level},
+ url = {https://www.ireb.org/content/downloads/5-cpre-foundation-level-handbook/cpre_foundationlevel_handbook_de_v1.0.pdf},
+ institution = {{International Requirements Engineering Board (IREB) e.V.}},
+ file = {CPRE Foundation Level - Handbuch (2020):Attachments/CPRE Foundation Level - Handbuch (2020).pdf:application/pdf}
+}
+```
+
+The name is from the file that I added as attachment directly in Citavi. However, I also have that file stored separately on my drive with that name. If deemed sensible, I can open a new issue for Citavi, as it might require treating this specific export format.
+
+---
+
+> > In addition to the proposed implementations, I suggest a button here in case the file wasn't found. Right now the UX isn't great, the user only sees the file wasn't found and there is no action to try to solve that.
+> > ![grafik](https://user-images.githubusercontent.com/6171135/234823132-eaa637cc-dfc4-4c5f-b1f2-a6e022cd3bcc.png)
+> 
+> Yeah! Currently, JabRef tries magically to resolve the file link, which causes confusion sometimes: #9800
+
+I like that behavior, just that it doesn't give options there when it cannot find the file. But that might need general consideration of UX, considering that the whole behavior might get changed a bit with the idea in this issue.
+
+---
+
+@Alexandra-Stath Will you continue working on this or will you focus on other issues?
+
+---
+
+@koppor 
+No, since I worked on URLCleanup issue.
+
+---
+
+Hi @koppor, I worked on Linked identifier for ISBNs issue recently. I want to take this up. Shall I ?
+
+---
+
+In comparison to https://github.com/JabRef/jabref/pull/9925, this is a hard one. One really needs to craft tests! Especially, file-base tests. @TempDir is your friend.
+
+I recommend doing test-driven development here. Otherwise, the issue will be very hard to fix ...
+
+Go on if you feel comfortable in applying TDD!
+
+---
+
+Okay, I'll pass. I'll take up some other issue
+
+---
+
+Also a uni student - would love to take a crack at this!
+
+---
+
+@u74981018 Thank you for your interest. I assigned you. Please take my comment of ""test-driven development"" serious.
+
+Proposal:
+
+1. Create test setting
+2. Implement functionality
+3. Craft JUnit tests
+
+Maybe, 2 and 3 can be done in a loop
+
+Test Settings:
+
+* Create a test directory for each directory
+* Create a sub directory for the setting **before** the move - let's name that dir A
+* Create another (!) sub directory for the setting **after** the move - let's name that dir B
+* The bib file should reside in dir A. Set `.` in the library properties as pdf directory
+* Run ""Automatically set file links"" - check that the bib file was not modified
+* Copy the bib file from A to B
+* Open the bib file in JabRef
+* Run ""Automatically set file links"" - check that the bib file was modified as desired (in case everything was implemented. At the beginning, JabRef should have done nothing)
+
+Hint: You can use git to version the test setting locally. Use `git init` and then `git gui` together with the staging area to track changes. No need to commit at each try. You can use the revert functionality of git gui.
+
+---
+
+@koppor Hi, 
+I've started some working on this issue and I've started to familiarize myself with the repo! 
+- I was looking to start commiting , but I don't understand how I'm meant to create a branch (as indicated in https://devdocs.jabref.org/contributing)
+- I've made a new branch in my forked repo but this repo has similar issue branches and I was wondering how I make my own. (I tried through github but the button isn't there) 
+
+Thanks Heaps!
+
+---
+
+hello, please have a look at 
+
+- [About branches](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/about-branches#about-the-default-branch)
+- [Creating and deleting branches](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/creating-and-deleting-branches-within-your-repository)
+- [Creating a pull-request from a fork](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/proposing-changes-to-your-work-with-pull-requests/creating-a-pull-request-from-a-fork)
+
+---
+
+@u74981018 Please take this also as challenge to learn using ChatGPT.
+
+---
+
+Code: The method called form the UI is `org.jabref.gui.externalfiles.AutoSetFileLinksUtil#linkAssociatedFiles`.
+
+---
+
+Hi, my university software engineering group are willing to tackle this issue. Would it be possible to assign us ? Here are our git username @maja-larsson, @NicoleWij, @RiLoGosh, @martinctl and @serhan-cakmak
+Thank you for your answer!
+
+---
+
+As a general advice for newcomers: check out [Contributing](https://github.com/JabRef/jabref/blob/main/CONTRIBUTING.md) for a start. Also, [guidelines for setting up a local workspace](https://devdocs.jabref.org/getting-into-the-code/guidelines-for-setting-up-a-local-workspace) is worth having a look at.
+
+Feel free to ask here at GitHub, if you have any issue related questions. If you have questions about how to setup your workspace use JabRef's [Gitter](https://gitter.im/JabRef/jabref) chat. Try to open a (draft) pull-request early on, so that people can see you are working on the issue and so that they can see the direction the pull request is heading towards. This way, you will likely receive valuable feedback.
+
+---
+
+@Maja-Larsson Sure thing! I assigned you only, because GitHub allows only to assign commenters of an issue.
+
+Note that this issue is more about requirements engineering and developing test cases than the actual implementation. Thus, use this as chance to learn about JUnit and test-driven development. In practice, this means: Write tests, use the ""Debug"" button to execute the tests and let the IDE suspend on breakpoints. See how the code behaves. Adapt it. Re-run. Until the test is green. Then, the next test.
+
+---
+
+Hi! Our group (assigned to [Maja-Larsson](https://github.com/Maja-Larsson) ) made a version of the First implementation based on the work done previously by [u74981018](https://github.com/u74981018) in issue #10526 . The relevant work you can see done in the pull request above. Would love to hear feedback and receive further insight! Thank you!
+
+---
+
+Our course have unfortunately ended and we will not be able to continue working on this issue. I will unassign me from this and I hope we have contributed to the issue in some way! Thanks for all the feedback!
+
+---
+
+Hi, I'm working with a group of 2 other CS students from Florida International University. We are part of the Tech Talent Academy program where we are required to join an open source project and make a contribution. We were wondering if we could tackle this issue.",https://github.com/JabRef/jabref/issues/9798,small,logic,medium,low,high,Free to take,https://user-images.githubusercontent.com/1366654/231806628-87b3e84e-ff2a-46bb-a1f1-bc40af9425ef.png,"The image shows a screenshot of a text editor, likely Microsoft Word, with a focus on the ""Quality"" tab. The ""Find duplicates"" option is highlighted, and the ""Automatically set file links"" option is selected. The ""Merge entries"" option is also highlighted. The ""Preview journal names"" option is selected, and the ""Unabbreviate journal names"" option is selected. The ""Tools"" tab is visible in the top right corner, and the ""View"" tab is visible in the top left corner. The ""Options"" tab is visible in the top right corner. The ""F7"" option is highlighted in the bottom right corner. 
+
+The image shows a computer screen displaying a pop-up window with a white background. The window has a black border and contains a message box. The message box has a blue header with a white border and contains a white text box with a black border. The text box contains a message that reads ""Automatically set file links. No files found."" The message box also has a yellow warning triangle with a black exclamation mark inside. Below the message box, there is a gray button with a white border that says ""OK"". 
+
+The image shows a search result page for a directory named ""testlib"" within the ""C:\test\lib"" directory. The directory contains 25 files, with the last edited date of each file being 2023-04-22 05:51. The search results are displayed in a table format, with each file listed in a separate row. The search results are sorted alphabetically by filename. The search results are displayed in a table format, with each file listed in a separate row. The search results are displayed in a table format, with each file listed in a separate row. The search results are displayed in a table format, with each file listed in a separate row. The search results are displayed in a table format, with each file listed in a separate row. The search results are displayed in a table format, with each file listed in a separate row. The search results are displayed in a table format, with each file listed in a separate row. The search results are displayed in a table format, with each file listed in a separate row. The search results are displayed in a table format, with each file listed in a separate row. The search results are displayed in a table format, with each file listed in a separate row. The search results are displayed in a table format, with each file listed in a separate row. The search results are displayed in a table format, with each file listed in a separate row. The search results are displayed in a table format, with each file listed in a separate row. The search results are displayed in a table format, with each file listed in a separate row. The search results are displayed in a table format, with each file listed in a separate row. The search results are displayed in a table format, with each file listed in a separate row. The search results are displayed in a table format, with each file listed in a separate row. The search results are displayed in a table format, with each file listed in a separate row. The search results are displayed in a table format, with each file listed in a separate row. The search results are displayed in a table format, with each file listed in a separate row. The search results are displayed in a table format, with each file listed in a separate row. The search results are displayed in a table format, with each file listed in a separate row. The search results are displayed in a table format, with each file listed in a separate row. The search results are displayed in a table format, with each file listed ","More than 5 tests need to be written, because there are so many different cases of the linked files.",good first issue,"https://github.com/JabRef/jabref/pull/10526, https://github.com/JabRef/jabref/pull/10954, https://github.com/JabRef/jabref/pull/12110",,@koppor
+8400.0,Check browser extension from within JabRef,"<!-- Please use the GitHub issue tracker only for bug reports and smaller suggestions for improvements. Requests for completely new features, questions and general feedback is now handled at http://discourse.jabref.org. Thanks! -->  **Is your suggestion for improvement related to a problem? Please describe.** Currently, the browser extension stuff is installed during the installation of JabRef. But sometimes things go wrong, or people use the `.dmg` file which cannot install anything. In these cases, it is hard to figure out what went wrong, and how to fix it. Moreover, the manual installation instructions are somewhat involved.  **Describe the solution you'd like** @LyzardKing proposed to add a install button in the preference dialog, which let users select their browser and then install the necessary files. Moreover, it would be nice to have a ""check installation"" functionality that checks if something is wrong with the setup (e.g. tries calling the python file etc).  **Additional context** https://github.com/JabRef/JabRef-Browser-Extension/issues/390#issuecomment-1001991699 and following comments","The check could be similar to the one done by the browser.
+It could look for the native extension json, see if it points to the correct python script, then try running that script.
+This could also be useful if the extension stops working after being modified (the json or the python files) by the user or an update.
+
+---
+
+Hi, could you assign this issue to me?
+
+---
+
+Sorry, our team decided to work on other issues. I've unassigned this issue.
+
+---
+
+Hi, I just tried the latest version of JabRef on OSX as following and the import functionality from the Edge browser is still broken. Can someone please advise on temporary workaround to make the browser import functionality work again until the bug is fixed?
+
+Thanks.
+
+JabRef 5.15--2024-07-10--1eb3493
+Mac OS X 14.5 x86_64 
+Java 21.0.2 
+JavaFX 22.0.1+7
+
+
+![image](https://github.com/user-attachments/assets/12311dd5-eace-47e1-aa3a-c2c58f79c478)
+
+---
+
+@bhatiaa 
+You can try the manual setup described here: https://docs.jabref.org/collect/jabref-browser-extension
+
+---
+
+Installation issue: https://github.com/JabRef/jabref/issues/6076. Since that is solved (OK, only for Chrome, but Firefox seems to be difficult) - I change the title of this one to ""Check"".",https://github.com/JabRef/jabref/issues/8400,medium,logic + UI,low,medium,,Free to take,,,Much more investigation than Java coding,component: installation,,,
+11316.0,"If entry data is changed, file name should also be changed","- An entry has a file attached - The filename matches ""rename to the defined pattern"" (meaning auto generated file name; configured in Preferences -> Linked files -> Linked file name conventions) - I change the data also changing the name generated the defined pattern - JabRef should rename the file, too  Tasks:  1. Add a preference Linked files -> Linked file name conventions -> `[ ] Auto rename files if entry changes` (false as default) 2. Write test cases 3. Listen to entry change events and check preference and rename file (if preference allows and file name matches) Note that an empty pattern should not result in any action (because the file name does not match)  ---  Important: Also consider the case that the entry has multiple files attached.","@koppor Can I work on this issue?
+
+Could you please provide the steps to reproduce the behavior?
+
+---
+
+Welcome to the vibrant world of open-source development with JabRef!
+
+Newcomers, we're excited to have you on board. Start by exploring our [Contributing](https://github.com/JabRef/jabref/blob/main/CONTRIBUTING.md) guidelines, and don't forget to check out our [workspace setup guidelines](https://devdocs.jabref.org/getting-into-the-code/guidelines-for-setting-up-a-local-workspace) to get started smoothly.
+
+Having any questions or issues? Feel free to ask here on GitHub. Need help setting up your local workspace? Join the conversation on [JabRef's Gitter chat](https://gitter.im/JabRef/jabref). And don't hesitate to open a (draft) pull request early on to show the direction it is heading towards. This way, you will receive valuable feedback.
+
+Happy coding! 🚀
+
+---
+
+@ThiloteE I am currently working on it.
+
+---
+
+The steps to reproduce the behaviour have already been given, but if something is a little unclear, maybe the documentation about ""entries"" and ""linked files"" will be of help:
+
+We are talking about the ""[file](https://docs.jabref.org/advanced/externalfiles)"" field, which is a JabRef-specific field.
+
+- https://docs.jabref.org/collect/add-entry-using-an-id
+- https://docs.jabref.org/advanced/fields
+- https://docs.jabref.org/finding-sorting-and-cleaning-entries/filelinks
+
+---
+
+@abimael-turing , are you still working on it ?
+
+---
+
+@abimael-turing  is currently working on this issue. If you would like to collaborate or have any input, feel free to comment on the issue thread.
+
+---
+
+Hi @HoussemNasri, good evening. Is this issue still free to take? I would like to fix this issue.
+Thank you!
+
+---
+
+We already have a Cleanup for this which does exactly this: https://github.com/JabRef/jabref/blob/dc2d3002af2c0180ad09b47f6d565bf10ee56dd6/src/main/java/org/jabref/logic/cleanup/RenamePdfCleanup.java#L22 
+This just needs to be called on change
+
+---
+
+hi, I am college student want to fix this issue, can I work on this issue?
+
+---
+
+/assign @wtfjjking
+
+---
+
+Welcome to the vibrant world of open-source development with JabRef!
+
+Newcomers, we're excited to have you on board. Start by exploring our [Contributing](https://github.com/JabRef/jabref/blob/main/CONTRIBUTING.md) guidelines, and don't forget to check out our [workspace setup guidelines](https://devdocs.jabref.org/getting-into-the-code/guidelines-for-setting-up-a-local-workspace) to get started smoothly.
+
+In case you encounter failing tests during development, please check our [developer FAQs](https://devdocs.jabref.org/code-howtos/faq.html)!
+
+Having any questions or issues? Feel free to ask here on GitHub. Need help setting up your local workspace? Join the conversation on [JabRef's Gitter chat](https://gitter.im/JabRef/jabref). And don't hesitate to open a (draft) pull request early on to show the direction it is heading towards. This way, you will receive valuable feedback.
+
+⚠ Note that this issue will become unassigned if it isn't closed within **30 days**.
+
+🔧 A maintainer can also add the **`Pinned`** label to prevent it from being unassigned automatically.
+
+Happy coding! 🚀
+
+---
+
+hello may i ask what exactly the task mean, is it mean that i link a file to an entry, and then i change the file name in the optional fields, then the file name itself also changed, but currently there is no filename in the optional fields, so I should add one, and then implement the logic
+
+---
+
+@wtfjjking It seems you need to learn about the JabRef tool itself. You can read something on external files at https://docs.jabref.org/finding-sorting-and-cleaning-entries/filelinks.",https://github.com/JabRef/jabref/issues/11316,small,logic + UI,low,low,medium,Assigned,,,,"📍 Assigned, component: external-files, good second issue","https://github.com/JabRef/jabref/pull/12024, https://github.com/JabRef/jabref/pull/12588",wtfjjking,
+12468.0,Ability to disable the built-in JabRef journal abbreviation list,"<!-- Please use the GitHub issue tracker only for bug reports and smaller suggestions for improvements. Requests for completely new features, questions and general feedback is now handled at http://discourse.jabref.org. Thanks! -->  **Is your suggestion for improvement related to a problem? Please describe.** The built-in list has several issues (see e.g. https://github.com/JabRef/abbrv.jabref.org/issues/150).   Not to mention that different authorities have different opinions about the ""correct"" abbreviation for a given journal.  **Describe the solution you'd like** While fixing those should ultimately be done, it would be useful to be able to disable it and rely only on lists I've downloaded from https://github.com/JabRef/abbrv.jabref.org/tree/main/journals instead.","This refs https://github.com/JabRef/jabref/issues/12364
+
+---
+
+Hey there I am part of a student team working with @LinusDietz can I work on this issue?
+
+---
+
+> Hey there I am part of a student team working with [@LinusDietz](https://github.com/LinusDietz) can I work on this issue?
+
+@SihasA I'm not sure about this one. Overall, the idea/rationale proposed in the issue seems to be a bit unclear to me.
+
+---
+
+@SihasA since you seem to have some more time (than just 5 hours), please work on https://github.com/JabRef/jabref/issues/12364",https://github.com/JabRef/jabref/issues/12468,small,logic,medium,low,,Free to take,,,,component: journal abbreviations,,,
+12541.0,Add newly found entries to a group - YYYY-MM-DD,Only in the context of the SLR feature,"Related: https://github.com/koppor/jabref/issues/602
+
+---
+
+Can I undertake this task?
+
+---
+
+@yshukla01 Sure - but I think, my answer is too late?",https://github.com/JabRef/jabref/issues/12541,small,logic,medium,low,medium,Free to take,,,,component: slr,,,
